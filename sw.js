@@ -1,4 +1,4 @@
-const V = 'mischbank-bb39cf5ee6';
+const V = 'mischbank-a6a89a0fc4';
 const FILES = ['./','manifest.webmanifest','fonts/bricolage-400.woff','fonts/bricolage-700.woff','fonts/plexmono-400.woff','fonts/plexmono-700.woff','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png','lib/pdf.min.js','lib/pdf.worker.min.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, {cache:'reload'})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('mischbank-') && n !== V).map(n => caches.delete(n)))).then(() => self.clients.claim())));

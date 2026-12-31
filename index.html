@@ -220,6 +220,11 @@ li.empty{color:var(--muted);border:0!important}
 .ph input[type=range]{width:100%;accent-color:var(--accent);min-height:32px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 @media (max-width:620px){.ph-grid{grid-template-columns:1fr 1fr;gap:8px}.ph canvas{max-height:38vh}.ph-ctl{grid-template-columns:1fr}.ph{padding:12px}}
+.dotb{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid var(--line);padding:0;cursor:pointer}.dotb:hover{border-color:var(--ink)}
+.lg .dot{margin:0 10px}.lg td:first-child small{margin-left:42px}
+.hue{width:min(440px,94vw)}.huen{font-weight:600;margin:0 0 10px}.huestrip{display:flex;gap:8px}.huestrip div{flex:1;font:12px var(--mono);text-align:center}.huestrip i{display:block;height:46px;border-radius:4px;border:1px solid rgba(0,0,0,.15);margin-bottom:3px}
+.upd{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--paper);padding:10px 14px;border-radius:8px;width:max-content;max-width:94vw;font-weight:600}
+.upd .btn{box-shadow:none;color:#16161A}.ver{font:11px var(--mono);color:var(--muted);padding:0 16px 8px;margin:0;text-align:center}
 #lstatus{position:fixed;left:50%;bottom:calc(78px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:30;margin:0;max-width:min(560px,92vw);width:max-content;background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:6px;font-weight:600}
 #lstatus:empty{display:none}
 @media (max-width:620px){
@@ -411,7 +416,7 @@ table.lg input[type=number]{width:100%;min-height:42px}table.lg .bk input[type=n
   <div class="lg-grid">
    <div class="card">
     <h3>Bestand</h3>
-    <p class="hint">Bestand und Mindestmenge direkt ändern (Inventur) oder Menge eintragen und mit + als Zugang bzw. − als Entnahme buchen. „Verbrauch abbuchen“ im Mischzettel zieht die Rezeptmengen automatisch ab.</p>
+    <p class="hint">Bestand und Mindestmenge direkt ändern (Inventur) oder Menge eintragen und mit + als Zugang bzw. − als Entnahme buchen. „Verbrauch abbuchen“ im Mischzettel zieht die Rezeptmengen automatisch ab. Farbpunkt antippen, um den Farbton anzupassen.</p>
     <div class="tscroll"><table class="lg"><thead><tr><th>Material</th><th class="n">Bestand g</th><th class="n">Mindest g</th><th>Buchen</th><th></th></tr></thead><tbody id="lgrows"></tbody></table></div>
     <div class="actions"><button type="button" class="btn ghost" id="shop">Einkaufsliste kopieren</button></div>
     <details class="lgadd">
@@ -483,6 +488,17 @@ table.lg input[type=number]{width:100%;min-height:42px}table.lg .bk input[type=n
   <div class="actions"><button type="button" class="btn" id="phok">Übernehmen</button><button type="button" class="btn ghost" id="phrot">Drehen</button><button type="button" class="btn ghost" id="phauto">Schwelle automatisch</button></div>
   <p class="hint" id="phhint"></p>
  </dialog>
+ <dialog id="huedlg" class="ph hue" aria-labelledby="hue-h">
+  <div class="ph-head"><h2 id="hue-h">Farbton anpassen</h2><button type="button" class="mini" id="huex" aria-label="Schließen">✕</button></div>
+  <p class="huen" id="huename"></p>
+  <label class="f" for="huetext">Farbcode<span class="colin"><input type="color" id="huepick" aria-label="Farbton wählen"><input id="huetext" type="text" maxlength="7" spellcheck="false" autocapitalize="characters"></span></label>
+  <p class="hint" id="huecap"></p><div class="huestrip" id="huestrip"></div>
+  <p class="hint">Pigment: Farbton bei 5 g auf 100 g Binder, gedruckt auf Weiß und fixiert. Das Farbrad rechnet danach mit diesem Wert. Feste und eigene Rezepte bleiben unverändert.</p>
+  <p class="low" id="huemsg" role="alert"></p>
+  <div class="actions"><button type="button" class="btn" id="hueok">Speichern</button><button type="button" class="btn ghost" id="huestd">Standardwert</button></div>
+ </dialog>
+ <div class="upd" id="upd" role="status" hidden><span>Neue Version ist da.</span><button type="button" class="btn" id="updgo">Jetzt laden</button></div>
+ <p class="ver">Version 1.1 · 31.12.2026</p>
 
 </div>
 
@@ -1164,7 +1180,7 @@ table.lg input[type=number]{width:100%;min-height:42px}table.lg .bk input[type=n
  function armed(btn, label){ if (btn.dataset.arm && Date.now() - +btn.dataset.arm < 4000){ delete btn.dataset.arm; btn.classList.remove('arm'); btn.textContent = btn.dataset.orig; return true; }
   btn.dataset.arm = Date.now(); btn.dataset.orig = btn.dataset.orig || btn.textContent; btn.textContent = label; btn.classList.add('arm');
   setTimeout(() => { if (btn.dataset.arm && Date.now() - +btn.dataset.arm >= 3900){ delete btn.dataset.arm; btn.textContent = btn.dataset.orig; btn.classList.remove('arm'); } }, 4000); return false; }
- function refreshAll(){ syncLager(); buildBases(); buildColors(); renderBases(); renderColors(); renderLager(); renderFarbForm(); apply(); update(); }
+ function refreshAll(){ syncLager(); buildBases(); buildColors(); renderBases(); renderColors(); renderLager(); renderFarbForm(fpigRead()); apply(); update(); }
  function book(ch, text){
   const real = {};
   Object.entries(ch).forEach(([id, d]) => { const x = LAGER.find(y => y.id === id); if (!x || !d) return; const nv = Math.max(0, Math.round((x.g + d) * 10) / 10); if (nv !== x.g){ real[id] = Math.round((nv - x.g) * 10) / 10; x.g = nv; } });
@@ -1176,7 +1192,7 @@ table.lg input[type=number]{width:100%;min-height:42px}table.lg .bk input[type=n
  function renderLager(){
   const order = {basis:0, fertig:1, pigment:2};
   const list = LAGER.slice().sort((a,b) => order[a.typ] - order[b.typ] || a.name.localeCompare(b.name, 'de'));
-  $('lgrows').innerHTML = list.map(x => `<tr class="${isLow(x)?'lowrow':''}"><td><span class="lgname"><i class="dot" style="background:${x.hex || 'var(--paper)'}"></i><b>${esc(x.name)}</b></span><small>${TYP[x.typ]}${isLow(x)?' · <span class="low">unter Mindestbestand</span>':''}</small></td>
+  $('lgrows').innerHTML = list.map(x => `<tr class="${isLow(x)?'lowrow':''}"><td><span class="lgname">${x.typ === 'basis' ? '<i class="dot"></i>' : `<button type="button" class="dotb" data-hue="${esc(x.id)}" style="background:${x.hex}" aria-label="Farbton von ${esc(x.name)} ändern"></button>`}<b>${esc(x.name)}</b></span><small>${TYP[x.typ]}${x.hex ? ' · ' + x.hex : ''}${isLow(x)?' · <span class="low">unter Mindestbestand</span>':''}</small></td>
    <td class="n"><input type="number" min="0" step="1" inputmode="decimal" value="${x.g}" data-id="${esc(x.id)}" data-f="g" aria-label="Bestand ${esc(x.name)} in g"></td>
    <td class="n"><input type="number" min="0" step="5" inputmode="decimal" value="${x.min}" data-id="${esc(x.id)}" data-f="min" aria-label="Mindestbestand ${esc(x.name)} in g"></td>
    <td><div class="bk"><input type="number" min="0" step="1" inputmode="decimal" placeholder="g" data-q="${esc(x.id)}" aria-label="Menge für ${esc(x.name)}"><button type="button" class="mini" data-plus="${esc(x.id)}" aria-label="Zugang buchen">+</button><button type="button" class="mini" data-minus="${esc(x.id)}" aria-label="Entnahme buchen">−</button></div></td>
@@ -1193,6 +1209,7 @@ table.lg input[type=number]{width:100%;min-height:42px}table.lg .bk input[type=n
  });
  $('lgrows').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.hue){ openHue(b.dataset.hue); return; }
   const id = b.dataset.plus || b.dataset.minus;
   if (id){ const q = parseFloat(document.querySelector(`[data-q="${CSS.escape(id)}"]`).value); const x = LAGER.find(y => y.id === id);
    if (!(q > 0)){ lsay('Erst die Menge in g eintragen, dann + (Zugang) oder − (Entnahme).'); return; }
@@ -1210,6 +1227,23 @@ table.lg input[type=number]{width:100%;min-height:42px}table.lg .bk input[type=n
  $('shop').addEventListener('click', () => { const low = LAGER.filter(isLow);
   const txt = low.length ? 'Einkaufsliste Rakel & Rabatz\n' + low.map(x => `- ${x.name}: noch ${g1(x.g)} g (Mindest ${g1(x.min)} g)`).join('\n') : 'Alles über Mindestbestand.';
   try { navigator.clipboard.writeText(txt).then(() => lsay(low.length ? 'Einkaufsliste kopiert.' : txt), () => lsay(txt)); } catch(e) { lsay(txt); } });
+ // Farbton eines Pigments oder einer Fertigfarbe anpassen
+ let hueId = null;
+ const hueStd = id => (LAGER0.find(y => y.id === id) || {}).hex;
+ function hueShow(hex){
+  $('huepick').value = hex; const x = LAGER.find(y => y.id === hueId), k = hex2rgb(hex).map(v => ks(lin(v)));
+  $('huestrip').innerHTML = x.typ === 'pigment' ? [[0.2,'0,2 g'],[1,'1 g'],[5,'5 g']].map(([g,t]) => `<div><i style="background:${toHex(k.map(q => ksInv(ks(0.92) + g/5*q)))}"></i><span>${t}</span></div>`).join('') : `<div><i style="background:${hex}"></i><span>Druckton</span></div>`;
+  $('huecap').textContent = x.typ === 'pigment' ? 'So wirkt es je 100 g Deckweiß (Näherung):' : 'Vorschau:';
+ }
+ function openHue(id){ const x = LAGER.find(y => y.id === id); if (!x) return; hueId = id; $('huename').textContent = x.name; $('huetext').value = x.hex; $('huemsg').textContent = ''; $('huestd').hidden = !hueStd(id); hueShow(x.hex); $('huedlg').showModal(); }
+ $('huepick').addEventListener('input', () => { $('huetext').value = $('huepick').value.toUpperCase(); hueShow($('huetext').value); });
+ const hueNorm = t => { t = t.trim(); if (t && t[0] !== '#') t = '#' + t; return t.toUpperCase(); };
+ $('huetext').addEventListener('input', () => { const h = hueNorm($('huetext').value); if (okHex(h)){ $('huemsg').textContent = ''; hueShow(h); } });
+ $('huestd').addEventListener('click', () => { $('huetext').value = hueStd(hueId); hueShow(hueStd(hueId)); });
+ $('huex').addEventListener('click', () => $('huedlg').close());
+ $('hueok').addEventListener('click', () => { const h = hueNorm($('huetext').value), x = LAGER.find(y => y.id === hueId);
+  if (!okHex(h)){ $('huemsg').textContent = 'Farbcode im Format #RRGGBB eintragen.'; return; }
+  x.hex = h; const ok = storeLager(); $('huedlg').close(); refreshAll(); lsay(ok ? `${x.name}: Farbton ${h} gespeichert.` : 'Speichern ist in diesem Browser nicht möglich.'); });
  // Neues Material
  $('ntyp').addEventListener('change', () => { $('nhexrow').hidden = false; });
  $('nhex').addEventListener('input', () => { $('nhext').value = $('nhex').value.toUpperCase(); });
@@ -1295,11 +1329,14 @@ table.lg input[type=number]{width:100%;min-height:42px}table.lg .bk input[type=n
    catch(err){ lsay('Die Datei ist keine Mischbank-Sicherung.'); } e.target.value = ''; };
   r.readAsText(f); });
  renderLager(); fillForm({hex:'#A9D6EE', pig:{}, white:0, base:'deck'});
- // Offline: Service Worker und dauerhafter Speicher
+ // Offline: Service Worker, Update-Hinweis und dauerhafter Speicher
  if ('serviceWorker' in navigator && window.isSecureContext){
-  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('offl').textContent = 'offline bereit'; $('offl').hidden = false; }).catch(() => {});
+  const sw = navigator.serviceWorker, had = !!sw.controller;
+  sw.addEventListener('controllerchange', () => { if (had) $('upd').hidden = false; });
+  sw.register('sw.js').then(reg => { document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); }); return sw.ready; }).then(() => { $('offl').textContent = 'offline bereit'; $('offl').hidden = false; }).catch(() => {});
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch(e) {}
  }
+ $('updgo').addEventListener('click', () => location.reload());
  apply(); update();
 })();
 </script>
